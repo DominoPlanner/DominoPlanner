@@ -14,7 +14,6 @@ using DominoPlanner.Usage.Serializer;
 using Avalonia.Media;
 using System.Diagnostics;
 using static DominoPlanner.Usage.Localizer;
-using MessageBox.Avalonia.Enums;
 using SixLabors.ImageSharp.Formats.Png;
 using SkiaSharp;
 
@@ -789,33 +788,12 @@ namespace DominoPlanner.Usage.UserControls.ViewModel
             string exportPath = checkPath;
             if (string.IsNullOrEmpty(exportPath))
             {
-                try
-                {
-                    var app = Avalonia.Application.Current;
-                    if (app?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
-                    {
-                        var topLevel = TopLevel.GetTopLevel(desktop.MainWindow);
-                        if (topLevel != null)
-                        {
-                            var files = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-                            {
-                                Title = _("Export as PNG"),
-                                DefaultExtension = "png",
-                                SuggestedFileName = $"{Name}.png",
-                                FileTypeChoices = new[]
-                                {
-                                    new FilePickerFileType(_("PNG files")) { Patterns = new[] { "*.png" } }
-                                }
-                            });
-
-                            if (files != null)
-                            {
-                                exportPath = files.Path.LocalPath;
-                            }
-                        }
-                    }
-                }
-                catch (Exception) { }
+                var saveFile = await DialogExtensions.ShowSaveFileDialogAsync<MainWindow>(
+                    _("PNG files"),
+                    $"{Name}.png",
+                    this.GetInitialDirectory(),
+                    new[] { new FilePickerFileType(_("PNG files")) { Patterns = new[] { "*.png" } } });
+                exportPath = saveFile?.Path.LocalPath;
             }
 
             if (!string.IsNullOrWhiteSpace(exportPath) && File.Exists(exportPath))
@@ -825,7 +803,7 @@ namespace DominoPlanner.Usage.UserControls.ViewModel
             return exportPath;
         }
 
-        public async void ExportFloorPlan()
+		public async void ExportFloorPlan()
         {
             string exportPath = await ExportImage_PrepairPath();
             if (string.IsNullOrWhiteSpace(exportPath)) return;
